@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spotify Lyrics to SRT Converter</title>
+    <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" />
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <style type="text/tailwindcss">
+      :root { --primary-color: #38e07b; }
+      .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24 }
+      .form-container { transition: transform .5s ease-in-out, opacity .5s ease-in-out; }
+      .tab-content.hidden { display: none; }
+      @keyframes gentleFloat { 0%,100%{ transform: translate(0,0); opacity:.5 } 50%{ transform: translate(10px,-10px); opacity:.9 } }
+      .grid-overlay::before{
+        content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+        background:
+          linear-gradient(90deg, rgba(148,163,184,.08) 1px, transparent 1px 120px) 0 0/120px 120px,
+          linear-gradient(rgba(148,163,184,.08) 1px, transparent 1px 120px) 0 0/120px 120px;
+        -webkit-mask: linear-gradient(-15deg, transparent 30%, white);
+                mask: linear-gradient(-15deg, transparent 30%, white);
+      }
+      select { -webkit-appearance: none; -moz-appearance: none; appearance: none; background-image: none !important; background-repeat: no-repeat; background-position: right center; }
+      select::-ms-expand { display: none; }
+    </style>
+  </head>
+  <body class="bg-gray-900 text-white">
+    <div class="pointer-events-none fixed inset-0 -z-10 grid-overlay"></div>
+    <div class="pointer-events-none fixed inset-0 -z-10">
+      <div class="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-[var(--primary-color)]/15 blur-3xl animate-[gentleFloat_8s_ease-in-out_infinite]"></div>
+      <div class="absolute bottom-0 right-0 h-80 w-80 rounded-full bg-emerald-500/15 blur-3xl animate-[gentleFloat_10s_ease-in-out_infinite]"></div>
+      <div class="absolute top-1/3 right-1/4 h-60 w-60 rounded-full bg-emerald-300/15 blur-3xl animate-[gentleFloat_12s_ease-in-out_infinite]"></div>
+      <div class="absolute top-10 right-10 h-40 w-40 rounded-full bg-emerald-200/25 blur-3xl animate-[gentleFloat_9s_ease-in-out_infinite]"></div>
+      <div class="absolute bottom-10 left-1/3 h-56 w-56 rounded-full bg-emerald-600/10 blur-3xl animate-[gentleFloat_11s_ease-in-out_infinite]"></div>
+    </div>
+
+    <div class="flex min-h-screen items-center justify-center p-4">
+      <div class="relative w-full max-w-5xl overflow-hidden rounded-2xl border border-gray-800 bg-gray-900/70 shadow-2xl backdrop-blur-xl">
+        <div class="w-full p-8 lg:p-12">
+          <div class="mb-8 flex items-center gap-3">
+            <span class="material-symbols-outlined text-[var(--primary-color)]" style="font-size: 2rem; line-height: 1;">music_note</span>
+            <h1 class="text-xl font-bold">Lyrics & Video Tool</h1>
+          </div>
+
+          <!-- Tabs -->
+          <div class="mb-6 border-b border-gray-800 flex">
+            <button
+              id="tab-lyrics"
+              data-tab="lyrics"
+              class="flex-1 py-3 text-sm font-semibold text-center border-b-2 border-[var(--primary-color)] text-[var(--primary-color)] focus:outline-none transition"
+            >
+              Spotify to SRT
+            </button>
+            <button
+              id="tab-video"
+              data-tab="video"
+              class="flex-1 py-3 text-sm font-semibold text-center border-b-2 border-transparent text-gray-400 hover:text-gray-200 hover:border-gray-600 focus:outline-none transition"
+            >
+              Create Video with Lyrics
+            </button>
+            <button
+              id="tab-instrumental"
+              data-tab="instrumental"
+              class="flex-1 py-3 text-sm font-semibold text-center border-b-2 border-transparent text-gray-400 hover:text-gray-200 hover:border-gray-600 focus:outline-none transition"
+            >
+              Remove Vocals
+            </button>
+          </div>
+
+          <!-- Tab Contents -->
+          <div class="relative min-h-[500px]">
+            <!-- Lyrics to SRT Tab -->
+            <div id="tab-content-lyrics" class="tab-content">
+              <h2 class="mb-2 text-3xl font-bold">Convert Spotify Lyrics to SRT</h2>
+              <p class="mb-6 text-gray-300">Enter a Spotify track name or link to convert lyrics to SRT format.</p>
+              <form id="convert-form" class="space-y-4">
+                <div class="relative">
+                  <label class="sr-only" for="track">Track Name or Spotify Link</label>
+                  <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">library_music</span>
+                  <input 
+                    id="track" 
+                    type="text" 
+                    placeholder="Example: https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT or track name"
+                    required
+                    class="w-full rounded-xl border-0 bg-[#111714] py-3 pl-10 pr-3 text-white ring-1 ring-inset ring-[#3d5245] placeholder:text-gray-400 transition focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)]"
+                  >
+                </div>
+
+                <div class="relative">
+                  <label class="sr-only" for="artist">Artist Name (Optional)</label>
+                  <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">person</span>
+                  <input 
+                    id="artist" 
+                    type="text" 
+                    placeholder="Artist name (optional)"
+                    class="w-full rounded-xl border-0 bg-[#111714] py-3 pl-10 pr-3 text-white ring-1 ring-inset ring-[#3d5245] placeholder:text-gray-400 transition focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)]"
+                  >
+                </div>
+
+                <div>
+                  <button 
+                    type="submit" 
+                    id="submit-btn"
+                    class="w-full rounded-xl bg-[var(--primary-color)] px-4 py-3 font-bold text-gray-900 shadow-md transition hover:bg-opacity-85 focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)]/40"
+                  >
+                    Convert to SRT
+                  </button>
+                </div>
+              </form>
+
+              <!-- Status Message -->
+              <div id="status" class="mt-6 min-h-[3rem]"></div>
+            </div>
+
+            <!-- Video with Lyrics Tab -->
+            <div id="tab-content-video" class="tab-content hidden">
+              <h2 class="mb-2 text-3xl font-bold">Create Video with Lyrics</h2>
+              <p class="mb-6 text-gray-300">Upload a video or image with SRT file to create a video with synchronized lyrics.</p>
+              <form id="video-form" class="space-y-4" enctype="multipart/form-data">
+                <!-- Input Type -->
+                <div>
+                  <p class="block text-sm font-medium text-gray-300 mb-2">
+                    Input Type
+                  </p>
+                  <div class="space-y-2">
+                    <label class="inline-flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="mode"
+                        value="video"
+                        checked
+                        class="text-[var(--primary-color)] focus:ring-[var(--primary-color)] border-gray-600 bg-gray-800"
+                      >
+                      <span class="text-sm text-gray-300">Video (with or without separate audio)</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="mode"
+                        value="image"
+                        class="text-[var(--primary-color)] focus:ring-[var(--primary-color)] border-gray-600 bg-gray-800"
+                      >
+                      <span class="text-sm text-gray-300">Create video from image + audio</span>
+                    </label>
+                  </div>
+                </div>
+
+                <!-- Video Input -->
+                <div id="video-input-wrapper">
+                  <label for="video-file" class="block text-sm font-medium text-gray-300 mb-2">
+                    Video
+                  </label>
+                  <input 
+                    id="video-file" 
+                    name="video"
+                    type="file" 
+                    accept="video/*"
+                    class="w-full text-sm text-gray-300 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[var(--primary-color)]/20 file:text-[var(--primary-color)] hover:file:bg-[var(--primary-color)]/30"
+                  >
+                </div>
+
+                <!-- Image Input -->
+                <div id="image-input-wrapper" class="hidden">
+                  <label for="image-file" class="block text-sm font-medium text-gray-300 mb-2">
+                    Background Image
+                  </label>
+                  <input 
+                    id="image-file" 
+                    name="image"
+                    type="file" 
+                    accept="image/*"
+                    class="w-full text-sm text-gray-300 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[var(--primary-color)]/20 file:text-[var(--primary-color)] hover:file:bg-[var(--primary-color)]/30"
+                  >
+                </div>
+
+                <!-- External Audio Input -->
+                <div>
+                  <label for="audio-file" class="block text-sm font-medium text-gray-300 mb-2">
+                    Separate Audio (Optional)
+                  </label>
+                  <input 
+                    id="audio-file" 
+                    name="audio"
+                    type="file" 
+                    accept="audio/*"
+                    class="w-full text-sm text-gray-300 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[var(--primary-color)]/20 file:text-[var(--primary-color)] hover:file:bg-[var(--primary-color)]/30"
+                  >
+                </div>
+
+                <!-- SRT Input -->
+                <div>
+                  <label for="srt-file" class="block text-sm font-medium text-gray-300 mb-2">
+                    SRT File
+                  </label>
+                  <input 
+                    id="srt-file" 
+                    name="srt"
+                    type="file" 
+                    accept=".srt"
+                    required
+                    class="w-full text-sm text-gray-300 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[var(--primary-color)]/20 file:text-[var(--primary-color)] hover:file:bg-[var(--primary-color)]/30"
+                  >
+                </div>
+
+                <!-- Subtitle Offset -->
+                <div>
+                  <label for="subtitle-offset" class="block text-sm font-medium text-gray-300 mb-2">
+                    Subtitle Offset (seconds)
+                  </label>
+                  <input
+                    id="subtitle-offset"
+                    type="number"
+                    step="0.1"
+                    placeholder="e.g., -0.3 for 0.3 seconds earlier"
+                    class="w-full rounded-xl border-0 bg-[#111714] py-3 px-3 text-white ring-1 ring-inset ring-[#3d5245] placeholder:text-gray-400 focus:ring-2 focus:ring-[var(--primary-color)] transition"
+                  >
+                  <p class="mt-1 text-xs text-gray-400">
+                    Positive value means lyrics appear later, negative means earlier.
+                  </p>
+                </div>
+
+                <!-- Audio Source -->
+                <div id="audio-source-wrapper">
+                  <p class="block text-sm font-medium text-gray-300 mb-2">
+                    Audio Source
+                  </p>
+                  <div class="space-y-2">
+                    <label class="inline-flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="audio_source"
+                        value="original"
+                        checked
+                        class="text-[var(--primary-color)] focus:ring-[var(--primary-color)] border-gray-600 bg-gray-800"
+                      >
+                      <span class="text-sm text-gray-300">Original video audio</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="audio_source"
+                        value="external"
+                        class="text-[var(--primary-color)] focus:ring-[var(--primary-color)] border-gray-600 bg-gray-800"
+                      >
+                      <span class="text-sm text-gray-300">Use uploaded audio</span>
+                    </label>
+                  </div>
+                </div>
+
+                <!-- Submit Button -->
+                <button 
+                  type="submit" 
+                  id="video-submit-btn"
+                  class="w-full rounded-xl bg-[var(--primary-color)] px-4 py-3 font-bold text-gray-900 shadow-md transition hover:bg-opacity-85 focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)]/40"
+                >
+                  Create Video with Lyrics
+                </button>
+              </form>
+
+              <!-- Status Message -->
+              <div id="video-status" class="mt-6 min-h-[3rem]"></div>
+            </div>
+
+            <!-- Instrumental Tab -->
+            <div id="tab-content-instrumental" class="tab-content hidden">
+              <h2 class="mb-2 text-3xl font-bold">Remove Vocals</h2>
+              <p class="mb-6 text-gray-300">Upload an audio file to create an instrumental version.</p>
+              <form id="instrumental-form" class="space-y-4" enctype="multipart/form-data">
+                <div>
+                  <label for="instrumental-audio" class="block text-sm font-medium text-gray-300 mb-2">
+                    Audio File (to remove vocals)
+                  </label>
+                  <input 
+                    id="instrumental-audio" 
+                    name="audio"
+                    type="file" 
+                    accept="audio/*"
+                    required
+                    class="w-full text-sm text-gray-300 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[var(--primary-color)]/20 file:text-[var(--primary-color)] hover:file:bg-[var(--primary-color)]/30"
+                  >
+                </div>
+
+                <p class="text-xs text-gray-400">
+                  This tool uses a simple center-cut method with ffmpeg to remove vocals.
+                  It's not ideal for all songs, but provides an approximate "instrumental" version for many pop tracks.
+                </p>
+
+                <button 
+                  type="submit" 
+                  id="instrumental-submit-btn"
+                  class="w-full rounded-xl bg-[var(--primary-color)] px-4 py-3 font-bold text-gray-900 shadow-md transition hover:bg-opacity-85 focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)]/40"
+                >
+                  Create Instrumental Version
+                </button>
+              </form>
+
+              <div id="instrumental-status" class="mt-6 min-h-[3rem]"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info Section -->
+    <div class="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:max-w-md">
+      <div class="bg-blue-900/30 border border-blue-700/50 rounded-xl p-4 backdrop-blur-sm">
+        <div class="flex items-start gap-2">
+          <span class="material-symbols-outlined text-blue-400 flex-shrink-0">info</span>
+          <div class="text-sm text-blue-200">
+            <p class="font-semibold mb-1">Note:</p>
+            <p>You can enter a full Spotify link or just the track name. If you enter a link, you don't need to enter the artist name.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Tab switching
+      const tabLyrics = document.getElementById("tab-lyrics");
+      const tabVideo = document.getElementById("tab-video");
+      const tabInstrumental = document.getElementById("tab-instrumental");
+      const tabContentLyrics = document.getElementById("tab-content-lyrics");
+      const tabContentVideo = document.getElementById("tab-content-video");
+      const tabContentInstrumental = document.getElementById("tab-content-instrumental");
+
+      function activateTab(tab) {
+        // reset all
+        [tabLyrics, tabVideo, tabInstrumental].forEach((el) => {
+          el.classList.remove("border-[var(--primary-color)]", "text-[var(--primary-color)]");
+          el.classList.add("border-transparent", "text-gray-400");
+        });
+        [tabContentLyrics, tabContentVideo, tabContentInstrumental].forEach((el) => {
+          el.classList.add("hidden");
+        });
+
+        if (tab === "lyrics") {
+          tabLyrics.classList.add("border-[var(--primary-color)]", "text-[var(--primary-color)]");
+          tabLyrics.classList.remove("border-transparent", "text-gray-400");
+          tabContentLyrics.classList.remove("hidden");
+        } else if (tab === "video") {
+          tabVideo.classList.add("border-[var(--primary-color)]", "text-[var(--primary-color)]");
+          tabVideo.classList.remove("border-transparent", "text-gray-400");
+          tabContentVideo.classList.remove("hidden");
+        } else if (tab === "instrumental") {
+          tabInstrumental.classList.add("border-[var(--primary-color)]", "text-[var(--primary-color)]");
+          tabInstrumental.classList.remove("border-transparent", "text-gray-400");
+          tabContentInstrumental.classList.remove("hidden");
+        }
+      }
+
+      tabLyrics.addEventListener("click", () => activateTab("lyrics"));
+      tabVideo.addEventListener("click", () => activateTab("video"));
+      tabInstrumental.addEventListener("click", () => activateTab("instrumental"));
+
+      // Existing lyrics form logic
+      const form = document.getElementById("convert-form");
+      const statusBox = document.getElementById("status");
+      const submitBtn = document.getElementById("submit-btn");
+
+      function showStatus(message, type = "info") {
+        const colors = {
+          success: "bg-green-900/30 border-green-700/50 text-green-200",
+          error: "bg-red-900/30 border-red-700/50 text-red-200",
+          info: "bg-blue-900/30 border-blue-700/50 text-blue-200",
+          loading: "bg-yellow-900/30 border-yellow-700/50 text-yellow-200"
+        };
+        
+        statusBox.className = `rounded-xl p-4 border ${colors[type] || colors.info}`;
+        statusBox.innerHTML = message;
+      }
+
+      function setLoading(loading) {
+        submitBtn.disabled = loading;
+        if (loading) {
+          submitBtn.innerHTML = `
+            <span class="flex items-center justify-center">
+              <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-gray-900" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              Processing...
+            </span>
+          `;
+        } else {
+          submitBtn.innerHTML = "Convert to SRT";
+        }
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const track = document.getElementById("track").value.trim();
+        const artist = document.getElementById("artist").value.trim();
+        
+        if (!track) {
+          showStatus("Please enter a track name or link.", "error");
+          return;
+        }
+
+        setLoading(true);
+        showStatus("Searching for lyrics...", "loading");
+
+        try {
+          const res = await fetch("/convert", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ track, artist: artist || undefined })
+          });
+
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            showStatus(`Error: ${err.error || res.statusText || "Lyrics not found"}`, "error");
+            setLoading(false);
+            return;
+          }
+
+          const blob = await res.blob();
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          
+          // Extract filename from header or use track
+          const contentDisposition = res.headers.get("Content-Disposition");
+          let filename = "lyrics.srt";
+          if (contentDisposition) {
+            const match = contentDisposition.match(/filename="(.+)"/);
+            if (match) filename = match[1];
+          }
+          
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          window.URL.revokeObjectURL(url);
+          
+          showStatus("✅ SRT file downloaded successfully!", "success");
+          setLoading(false);
+        } catch (err) {
+          showStatus("Error connecting to server. Please try again.", "error");
+          console.error(err);
+          setLoading(false);
+        }
+      });
+
+      // Video form logic
+      const videoForm = document.getElementById("video-form");
+      const videoStatusBox = document.getElementById("video-status");
+      const videoSubmitBtn = document.getElementById("video-submit-btn");
+      const videoInputWrapper = document.getElementById("video-input-wrapper");
+      const imageInputWrapper = document.getElementById("image-input-wrapper");
+      const audioSourceWrapper = document.getElementById("audio-source-wrapper");
+
+      function showVideoStatus(message, type = "info") {
+        const colors = {
+          success: "bg-green-900/30 border-green-700/50 text-green-200",
+          error: "bg-red-900/30 border-red-700/50 text-red-200",
+          info: "bg-blue-900/30 border-blue-700/50 text-blue-200",
+          loading: "bg-yellow-900/30 border-yellow-700/50 text-yellow-200"
+        };
+        
+        videoStatusBox.className = `rounded-xl p-4 border ${colors[type] || colors.info}`;
+        videoStatusBox.innerHTML = message;
+      }
+
+      function setVideoLoading(loading) {
+        videoSubmitBtn.disabled = loading;
+        if (loading) {
+          videoSubmitBtn.innerHTML = `
+            <span class="flex items-center justify-center">
+              <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-gray-900" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              Creating video...
+            </span>
+          `;
+        } else {
+          videoSubmitBtn.innerHTML = "Create Video with Lyrics";
+        }
+      }
+
+      // Change UI based on input type (video / image)
+      videoForm.addEventListener("change", (e) => {
+        if (e.target.name === "mode") {
+          const mode = e.target.value;
+          if (mode === "image") {
+            videoInputWrapper.classList.add("hidden");
+            imageInputWrapper.classList.remove("hidden");
+            audioSourceWrapper.classList.add("hidden");
+          } else {
+            videoInputWrapper.classList.remove("hidden");
+            imageInputWrapper.classList.add("hidden");
+            audioSourceWrapper.classList.remove("hidden");
+          }
+        }
+      });
+
+      videoForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const videoInput = document.getElementById("video-file");
+        const imageInput = document.getElementById("image-file");
+        const audioInput = document.getElementById("audio-file");
+        const srtInput = document.getElementById("srt-file");
+        const subtitleOffsetInput = document.getElementById("subtitle-offset");
+        const mode = document.querySelector('input[name="mode"]:checked')?.value || "video";
+        const audioSource = document.querySelector('input[name="audio_source"]:checked')?.value || "original";
+
+        if (mode === "video" && !videoInput.files.length) {
+          showVideoStatus("Please select a video file.", "error");
+          return;
+        }
+        if (mode === "image" && !imageInput.files.length) {
+          showVideoStatus("Please select a background image.", "error");
+          return;
+        }
+        if (!srtInput.files.length) {
+          showVideoStatus("Please select an SRT file.", "error");
+          return;
+        }
+        if (mode === "video" && audioSource === "external" && !audioInput.files.length) {
+          showVideoStatus("To use external audio, please also select an audio file.", "error");
+          return;
+        }
+        if (mode === "image" && !audioInput.files.length) {
+          showVideoStatus("In image mode, you must select an audio file.", "error");
+          return;
+        }
+
+        const formData = new FormData();
+        formData.append("mode", mode);
+        if (mode === "video" && videoInput.files.length) {
+          formData.append("video", videoInput.files[0]);
+        }
+        if (mode === "image" && imageInput.files.length) {
+          formData.append("image", imageInput.files[0]);
+        }
+        formData.append("srt", srtInput.files[0]);
+        formData.append("audio_source", audioSource);
+        if (audioInput.files.length) {
+          formData.append("audio", audioInput.files[0]);
+        }
+        const offsetVal = subtitleOffsetInput.value.trim();
+        if (offsetVal) {
+          formData.append("subtitle_offset", offsetVal);
+        }
+
+        setVideoLoading(true);
+        showVideoStatus("Processing video and adding lyrics...", "loading");
+
+        try {
+          const res = await fetch("/render-video", {
+            method: "POST",
+            body: formData
+          });
+
+          if (!res.ok) {
+            let errMsg = "Error processing video.";
+            try {
+              const err = await res.json();
+              if (err.error) errMsg = `Error: ${err.error}`;
+            } catch (_) {}
+            showVideoStatus(errMsg, "error");
+            setVideoLoading(false);
+            return;
+          }
+
+          const blob = await res.blob();
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "lyrics_video.mp4";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          window.URL.revokeObjectURL(url);
+
+          showVideoStatus("✅ Video created and downloaded successfully!", "success");
+          setVideoLoading(false);
+        } catch (err) {
+          console.error(err);
+          showVideoStatus("Error connecting to server. Please try again.", "error");
+          setVideoLoading(false);
+        }
+      });
+
+      // Instrumental form logic
+      const instrumentalForm = document.getElementById("instrumental-form");
+      const instrumentalStatusBox = document.getElementById("instrumental-status");
+      const instrumentalSubmitBtn = document.getElementById("instrumental-submit-btn");
+
+      function showInstrumentalStatus(message, type = "info") {
+        const colors = {
+          success: "bg-green-900/30 border-green-700/50 text-green-200",
+          error: "bg-red-900/30 border-red-700/50 text-red-200",
+          info: "bg-blue-900/30 border-blue-700/50 text-blue-200",
+          loading: "bg-yellow-900/30 border-yellow-700/50 text-yellow-200"
+        };
+        
+        instrumentalStatusBox.className = `rounded-xl p-4 border ${colors[type] || colors.info}`;
+        instrumentalStatusBox.innerHTML = message;
+      }
+
+      function setInstrumentalLoading(loading) {
+        instrumentalSubmitBtn.disabled = loading;
+        if (loading) {
+          instrumentalSubmitBtn.innerHTML = `
+            <span class="flex items-center justify-center">
+              <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-gray-900" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              Creating instrumental version...
+            </span>
+          `;
+        } else {
+          instrumentalSubmitBtn.innerHTML = "Create Instrumental Version";
+        }
+      }
+
+      instrumentalForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const audioInput = document.getElementById("instrumental-audio");
+        if (!audioInput.files.length) {
+          showInstrumentalStatus("Please select an audio file.", "error");
+          return;
+        }
+
+        const formData = new FormData();
+        formData.append("audio", audioInput.files[0]);
+
+        setInstrumentalLoading(true);
+        showInstrumentalStatus("Processing and removing vocals...", "loading");
+
+        try {
+          const res = await fetch("/remove-vocals", {
+            method: "POST",
+            body: formData
+          });
+
+          if (!res.ok) {
+            let errMsg = "Error processing audio file.";
+            try {
+              const err = await res.json();
+              if (err.error) errMsg = `Error: ${err.error}`;
+            } catch (_) {}
+            showInstrumentalStatus(errMsg, "error");
+            setInstrumentalLoading(false);
+            return;
+          }
+
+          const blob = await res.blob();
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "instrumental.mp3";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          window.URL.revokeObjectURL(url);
+
+          showInstrumentalStatus("✅ Instrumental version created and downloaded successfully!", "success");
+          setInstrumentalLoading(false);
+        } catch (err) {
+          console.error(err);
+          showInstrumentalStatus("Error connecting to server. Please try again.", "error");
+          setInstrumentalLoading(false);
+        }
+      });
+    </script>
+  </body>
+</html>
